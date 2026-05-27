@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daily Plan">
+<meta name="theme-color" content="#0c0d0a">
+<title>Daily Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0c0d0a; --surface:#16170f; --surface2:#1f2015; --line:#2c2d20;
+    --text:#f2f2e6; --muted:#9a9b86; --dim:#6b6c5a;
+    --acid:#c6f135; --acid-dim:#8fa829; --blue:#7fb4ff; --amber:#ffc24b;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{background:var(--bg);color:var(--text);font-family:'Hanken Grotesk',sans-serif;
+    line-height:1.5;padding-bottom:90px;overflow-x:hidden}
+  .wrap{max-width:520px;margin:0 auto;padding:0 18px}
+  header{padding:calc(env(safe-area-inset-top) + 22px) 18px 14px;max-width:520px;margin:0 auto}
+  .kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--acid);font-weight:600}
+  .date{font-family:'Anton',sans-serif;font-size:34px;line-height:1;margin-top:6px;letter-spacing:.01em}
+  .subdate{color:var(--muted);font-size:14px;margin-top:4px}
+
+  .view{display:none;animation:fade .25s ease}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px;margin-bottom:14px}
+  .card-acid{background:linear-gradient(160deg,#1b2410,#13160d);border-color:#374420}
+  .label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:600;margin-bottom:10px}
+  .phase-pill{display:inline-block;font-size:11px;font-weight:600;padding:3px 11px;border-radius:20px;
+    background:#23270f;color:var(--acid);letter-spacing:.05em;text-transform:uppercase}
+
+  .ex-row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line)}
+  .ex-row:last-child{border-bottom:none}
+  .ex-name{font-size:16px;font-weight:600}
+  .ex-sets{font-size:12px;color:var(--muted)}
+  .ex-target{font-family:'Anton',sans-serif;font-size:24px;color:var(--acid);letter-spacing:.02em}
+  .ex-target small{font-family:'Hanken Grotesk';font-size:12px;color:var(--muted);font-weight:500;margin-left:3px}
+
+  .check{width:30px;height:30px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface2);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;margin-left:14px;transition:.15s}
+  .check.on{background:var(--acid);border-color:var(--acid)}
+  .check svg{width:16px;height:16px;stroke:#0c0d0a;stroke-width:3.5;fill:none;opacity:0;transition:.15s}
+  .check.on svg{opacity:1}
+
+  .meal{display:flex;gap:14px;padding:13px 0;border-bottom:1px solid var(--line)}
+  .meal:last-child{border-bottom:none}
+  .meal-time{font-family:'Anton',sans-serif;font-size:13px;color:var(--dim);min-width:48px;padding-top:2px}
+  .meal-name{font-size:15px;font-weight:600;margin-bottom:3px}
+  .meal-desc{font-size:13px;color:var(--muted);line-height:1.5}
+  .tag{display:inline-block;font-size:10px;font-weight:600;padding:2px 8px;border-radius:12px;margin-top:7px;margin-right:5px}
+  .t-warn{background:#2a2410;color:var(--amber)}
+  .t-info{background:#11243a;color:var(--blue)}
+
+  .streak{display:flex;gap:8px;margin-top:12px}
+  .dot{flex:1;aspect-ratio:1;max-width:34px;border-radius:9px;background:var(--surface2);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--dim);font-weight:600}
+  .dot.done{background:var(--acid);color:#0c0d0a;border-color:var(--acid)}
+  .dot.today{border-color:var(--acid);border-width:1.5px}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-weight:600;padding:8px 6px;border-bottom:1px solid var(--line)}
+  td{padding:10px 6px;border-bottom:1px solid var(--line);color:var(--muted)}
+  td.wk{color:var(--text);font-weight:600}
+  tr.cur td{background:#1a1e0e}
+  tr.cur td.wk{color:var(--acid)}
+
+  .nav{position:fixed;bottom:0;left:0;right:0;background:rgba(12,13,10,.92);backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);padding:10px 0 calc(env(safe-area-inset-bottom) + 10px);z-index:50}
+  .nav-inner{max-width:520px;margin:0 auto;display:flex;justify-content:space-around}
+  .nav-btn{background:none;border:none;color:var(--dim);font-family:inherit;font-size:11px;font-weight:600;
+    display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;padding:4px 14px;letter-spacing:.04em}
+  .nav-btn svg{width:22px;height:22px;stroke:currentColor;stroke-width:2;fill:none}
+  .nav-btn.active{color:var(--acid)}
+
+  button.action{width:100%;font-family:inherit;font-size:15px;font-weight:600;padding:14px;border-radius:13px;
+    border:none;background:var(--acid);color:#0c0d0a;cursor:pointer;margin-top:6px}
+  button.ghost{background:var(--surface2);color:var(--text);border:1px solid var(--line)}
+  input[type=date]{width:100%;font-family:inherit;font-size:16px;padding:12px;border-radius:11px;
+    background:var(--surface2);border:1px solid var(--line);color:var(--text);margin-top:8px}
+  .note{font-size:13px;color:var(--muted);line-height:1.6;margin-top:10px}
+  .note b{color:var(--text);font-weight:600}
+  h2.sec{font-family:'Anton',sans-serif;font-size:22px;margin:24px 0 12px;letter-spacing:.01em}
+  .ol{counter-reset:s;list-style:none;margin-top:10px}
+  .ol li{counter-increment:s;font-size:13px;color:var(--muted);padding:7px 0 7px 30px;position:relative;line-height:1.5}
+  .ol li::before{content:counter(s);position:absolute;left:0;top:6px;width:21px;height:21px;border-radius:7px;
+    background:var(--surface2);border:1px solid var(--line);color:var(--acid);font-size:11px;font-weight:700;
+    display:flex;align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="kicker" id="kicker">Today's mission</div>
+  <div class="date" id="bigdate">—</div>
+  <div class="subdate" id="subdate">—</div>
+</header>
+
+<!-- TODAY -->
+<div class="view active wrap" id="v-today">
+  <div class="card card-acid">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <span class="phase-pill" id="phase-tag">—</span>
+      <span style="font-size:13px;color:var(--muted)" id="week-tag">—</span>
+    </div>
+    <div class="label">Workout — do all sets</div>
+    <div id="today-ex"></div>
+  </div>
+
+  <div class="card">
+    <div class="label">7-day streak</div>
+    <div class="streak" id="streak"></div>
+  </div>
+
+  <div class="card">
+    <div class="label">Today's fuel</div>
+    <div id="today-meals"></div>
+  </div>
+</div>
+
+<!-- WORKOUTS -->
+<div class="view wrap" id="v-workout">
+  <h2 class="sec">12-week plan</h2>
+  <div class="card" style="padding:6px 14px">
+    <table>
+      <thead><tr><th>Wk</th><th>Push</th><th>Sit</th><th>Squat</th><th>Plank</th></tr></thead>
+      <tbody id="plan-body"></tbody>
+    </table>
+  </div>
+  <div class="note"><b>How to read it:</b> e.g. "3×10" means 3 sets of 10 reps, resting 60–90s between sets. Do this every day; take a rest day if genuinely sore. Form beats reps — full range, controlled tempo.</div>
+</div>
+
+<!-- MEALS -->
+<div class="view wrap" id="v-meals">
+  <h2 class="sec">Daily fuel</h2>
+  <div class="note" style="margin-bottom:16px">~$5–6/day · ~120g protein · peanut-free · birch/OAS-safe (apples & carrots always cooked).</div>
+  <div id="meal-full"></div>
+  <h2 class="sec">Swap ideas</h2>
+  <div id="meal-vars"></div>
+</div>
+
+<!-- SETUP -->
+<div class="view wrap" id="v-setup">
+  <h2 class="sec">Setup</h2>
+  <div class="card">
+    <div class="label">When did you start?</div>
+    <div class="note">This sets which week of the 12-week plan you're on. Defaults to today.</div>
+    <input type="date" id="startdate">
+    <button class="action ghost" style="margin-top:12px" onclick="saveStart()">Save start date</button>
+  </div>
+
+  <div class="card">
+    <div class="label">Daily reminder (in-app)</div>
+    <div class="note">Turn this on and the app will pop a reminder while it's open or running in the background on your home screen. For a <b>guaranteed</b> daily nudge, also set a repeating alarm in your phone's Reminders/Clock app — see below.</div>
+    <button class="action" style="margin-top:12px" id="notif-btn" onclick="enableNotif()">Enable in-app reminder</button>
+  </div>
+
+  <div class="card">
+    <div class="label">Guaranteed daily notification</div>
+    <div class="note"><b>iPhone:</b> Open the Reminders app → new reminder "Daily workout + meals" → tap the (i) → Repeat: Daily → set a time (e.g. 7:00am). It'll nag you every day no matter what.</div>
+    <div class="note" style="margin-top:8px"><b>Android:</b> Use Google Tasks or the Clock app's recurring alarm with a label, or Google Calendar → new event → repeat daily → add notification.</div>
+  </div>
+
+  <div class="card">
+    <div class="label">Add to home screen</div>
+    <div class="note"><b>iPhone (Safari):</b> Share button → "Add to Home Screen". <b>Android (Chrome):</b> ⋮ menu → "Add to Home screen". It'll then open full-screen like a real app and work offline.</div>
+  </div>
+
+  <div class="card">
+    <div class="label">Reset</div>
+    <button class="action ghost" onclick="resetAll()">Clear all progress</button>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav"><div class="nav-inner">
+  <button class="nav-btn active" data-v="today" onclick="nav('today')">
+    <svg viewBox="0 0 24 24"><path d="M3 12l9-9 9 9M5 10v10h14V10"/></svg>Today</button>
+  <button class="nav-btn" data-v="workout" onclick="nav('workout')">
+    <svg viewBox="0 0 24 24"><path d="M6 6v12M18 6v12M6 12h12M3 9v6M21 9v6"/></svg>Train</button>
+  <button class="nav-btn" data-v="meals" onclick="nav('meals')">
+    <svg viewBox="0 0 24 24"><path d="M7 3v8a3 3 0 006 0V3M10 3v18M17 3c-1.5 0-2 2-2 5s.5 5 2 5v8"/></svg>Fuel</button>
+  <button class="nav-btn" data-v="setup" onclick="nav('setup')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 00-.1-1l2-1.5-2-3.4-2.3 1a7 7 0 00-1.7-1l-.3-2.6h-4l-.3 2.6a7 7 0 00-1.7 1l-2.3-1-2 3.4 2 1.5a7 7 0 000 2l-2 1.5 2 3.4 2.3-1a7 7 0 001.7 1l.3 2.6h4l.3-2.6a7 7 0 001.7-1l2.3 1 2-3.4-2-1.5a7 7 0 00.1-1z"/></svg>Setup</button>
+</div></nav>
+
+<script>
+const PLAN=[
+ {pu:[2,8],si:[2,10],sq:[2,10],pl:20,ph:1},{pu:[2,10],si:[2,12],sq:[2,12],pl:25,ph:1},
+ {pu:[3,8],si:[3,10],sq:[3,10],pl:30,ph:1},{pu:[3,10],si:[3,12],sq:[3,12],pl:35,ph:1},
+ {pu:[3,12],si:[3,15],sq:[3,15],pl:40,ph:2},{pu:[3,15],si:[3,18],sq:[3,18],pl:45,ph:2},
+ {pu:[4,12],si:[4,15],sq:[4,15],pl:50,ph:2},{pu:[4,15],si:[4,18],sq:[4,18],pl:60,ph:2},
+ {pu:[4,18],si:[4,20],sq:[4,20],pl:45,ph:3},{pu:[4,20],si:[4,25],sq:[4,25],pl:60,ph:3},
+ {pu:[5,20],si:[5,20],sq:[5,20],pl:60,ph:3},{pu:[5,25],si:[5,25],sq:[5,25],pl:60,ph:3}
+];
+const PHASE={1:'Phase 1 · Foundation',2:'Phase 2 · Build',3:'Phase 3 · Strong'};
+
+const MEALS={
+ breakfast:[
+  {t:'7am',n:'Oats + air-fried apple + 2 eggs',d:'1/2 cup oats cooked w/ water or milk. Top w/ 1 air-fried apple (1 min). 2 eggs on the side.',tag:'apple safe when air-fried',tt:'warn'},
+  {t:'7am',n:'Savoury oats + fried egg',d:'Oats cooked with salt, topped with a fried egg, soy sauce + hot sauce. Congee-style.',tag:'same staples',tt:'info'},
+  {t:'7am',n:'Egg scramble + frozen veg',d:'3 eggs scrambled with microwaved broccoli/green beans. Garlic powder + pepper. No oats.',tag:'higher protein',tt:'info'},
+  {t:'7am',n:'Overnight oats + apple',d:'Oats + milk + spoon of yogurt soaked overnight. Top with air-fried apple in the morning.',tag:'zero morning effort',tt:'info'}
+ ],
+ lunch:[
+  {t:'12pm',n:'Rice bowl + tuna + steamed veg',d:'3/4 cup rice, 1 can tuna, handful frozen broccoli (steamed), olive oil + soy sauce.',tag:'',tt:''},
+  {t:'12pm',n:'Tuna fried rice',d:'Day-old rice fried with 1–2 scrambled eggs, tuna, soy sauce. Takeout taste for ~$1.50.',tag:'use leftover rice',tt:'info'},
+  {t:'12pm',n:'Sardines on rice',d:'Swap tuna for sardines (cheaper, more omega-3). Lemon/vinegar + black pepper.',tag:'omega-3 boost',tt:'info'},
+  {t:'12pm',n:'Rice + fried egg + roasted carrots',d:'Air-fry sliced carrots 10 min @390°F w/ oil + cumin. Top rice w/ runny egg.',tag:'carrots safe when cooked',tt:'warn'}
+ ],
+ snack:[
+  {t:'3pm',n:'Air-fried apple + Greek yogurt',d:'1 apple air-fried 1 min, 1/2 cup plain Greek yogurt, optional honey.',tag:'apple safe when air-fried',tt:'warn'},
+  {t:'3pm',n:'2 hard-boiled eggs',d:'Boil a batch of 6 at week start. Grab 2, salt + paprika. Zero day-of prep.',tag:'meal-prep friendly',tt:'info'},
+  {t:'3pm',n:'Yogurt + honey + cinnamon',d:'Plain Greek yogurt, drizzle of honey, cinnamon. Tastes like dessert.',tag:'no fruit needed',tt:'info'},
+  {t:'3pm',n:'Oat energy balls',d:'Batch: 1 cup oats + 3 tbsp honey + 3 tbsp yogurt + cinnamon, rolled & chilled. Grab 2–3.',tag:'batch once, snack all week',tt:'info'}
+ ],
+ dinner:[
+  {t:'6:30pm',n:'Baked chicken thighs + rice + carrots',d:'2 thighs, salt/pepper/garlic, bake 25 min @400°F. Rice + roasted carrots.',tag:'carrots safe when cooked',tt:'warn'},
+  {t:'6:30pm',n:'Soy-garlic chicken thighs',d:'Marinate thighs in soy + garlic + honey 10 min, pan-fry to a sticky glaze. Over rice.',tag:'same chicken',tt:'info'},
+  {t:'6:30pm',n:'Chicken & rice soup',d:'Shred leftover chicken into stock w/ rice, cooked carrots, garlic, salt. Simmer 10 min.',tag:'uses leftovers',tt:'info'},
+  {t:'6:30pm',n:'Egg fried rice + frozen veg',d:'3 eggs into day-old rice w/ broccoli, soy sauce, garlic. Cheap meatless night.',tag:'~$1 total',tt:'info'}
+ ]
+};
+
+const store={
+ get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},
+ set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+
+function startDate(){
+ let s=store.get('start',null);
+ if(!s){s=new Date().toISOString().slice(0,10);store.set('start',s)}
+ return new Date(s+'T00:00:00');
+}
+function daysSince(){return Math.floor((stripTime(new Date())-startDate())/86400000)}
+function stripTime(d){const x=new Date(d);x.setHours(0,0,0,0);return x}
+function curWeekIdx(){return Math.max(0,Math.min(11,Math.floor(daysSince()/7)))}
+function todayKey(){return stripTime(new Date()).toDateString()}
+
+function render(){
+ const now=new Date();
+ const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+ const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+ document.getElementById('bigdate').textContent=days[now.getDay()];
+ document.getElementById('subdate').textContent=months[now.getMonth()]+' '+now.getDate();
+
+ const wi=curWeekIdx(), w=PLAN[wi];
+ document.getElementById('phase-tag').textContent=PHASE[w.ph];
+ document.getElementById('week-tag').textContent='Week '+(wi+1)+' of 12';
+
+ const ds=Math.max(0,daysSince());
+ const rot=ds%4;
+ const dayKey=todayKey();
+ const checks=store.get('checks',{});
+
+ const ex=[
+  {k:'pu',label:'Push-ups',sets:w.pu[0],reps:w.pu[1]+' reps'},
+  {k:'si',label:'Sit-ups',sets:w.si[0],reps:w.si[1]+' reps'},
+  {k:'sq',label:'Squats',sets:w.sq[0],reps:w.sq[1]+' reps'},
+  {k:'pl',label:'Plank',sets:2,reps:w.pl+'s hold'}
+ ];
+ document.getElementById('today-ex').innerHTML=ex.map(e=>{
+  const ck=dayKey+'-'+e.k; const on=checks[ck];
+  return `<div class="ex-row"><div><div class="ex-name">${e.label}</div><div class="ex-sets">${e.sets} sets</div></div>
+   <div style="display:flex;align-items:center"><div class="ex-target">${e.reps.split(' ')[0]}<small>${e.reps.split(' ').slice(1).join(' ')}</small></div>
+   <div class="check ${on?'on':''}" onclick="toggle('${ck}')"><svg viewBox="0 0 24 24"><path d="M4 12l5 5 11-11"/></svg></div></div></div>`;
+ }).join('');
+
+ const mealOrder=[['breakfast'],['lunch'],['snack'],['dinner']];
+ document.getElementById('today-meals').innerHTML=mealOrder.map(([cat])=>{
+  const m=MEALS[cat][rot];
+  return `<div class="meal"><div class="meal-time">${m.t}</div><div><div class="meal-name">${m.n}</div>
+   <div class="meal-desc">${m.d}</div>${m.tag?`<span class="tag t-${m.tt}">${m.tag}</span>`:''}</div></div>`;
+ }).join('');
+
+ renderStreak(checks);
+
+ const dl=['S','M','T','W','T','F','S'];
+ document.getElementById('plan-body').innerHTML=PLAN.map((p,i)=>
+  `<tr class="${i===wi?'cur':''}"><td class="wk">${i+1}</td><td>${p.pu[0]}×${p.pu[1]}</td><td>${p.si[0]}×${p.si[1]}</td><td>${p.sq[0]}×${p.sq[1]}</td><td>${p.pl}s</td></tr>`
+ ).join('');
+
+ const cats=[['Breakfast','breakfast'],['Lunch','lunch'],['Snack','snack'],['Dinner','dinner']];
+ document.getElementById('meal-full').innerHTML=cats.map(([t,c])=>{
+  const m=MEALS[c][0];
+  return `<div class="card"><div class="label">${t}</div><div class="meal-name">${m.n}</div>
+   <div class="meal-desc" style="margin-top:4px">${m.d}</div>${m.tag?`<span class="tag t-${m.tt}">${m.tag}</span>`:''}</div>`;
+ }).join('');
+ document.getElementById('meal-vars').innerHTML=cats.map(([t,c])=>{
+  const opts=MEALS[c].slice(1).map(m=>`<div class="meal"><div class="meal-time">${t.slice(0,4)}</div><div><div class="meal-name">${m.n}</div><div class="meal-desc">${m.d}</div></div></div>`).join('');
+  return `<div class="card"><div class="label">${t} swaps</div>${opts}</div>`;
+ }).join('');
+
+ const sd=store.get('start',new Date().toISOString().slice(0,10));
+ document.getElementById('startdate').value=sd;
+}
+
+function renderStreak(checks){
+ const now=new Date(), dl=['S','M','T','W','T','F','S'], days=[];
+ for(let i=6;i>=0;i--){const d=new Date(now);d.setDate(now.getDate()-i);days.push(d)}
+ document.getElementById('streak').innerHTML=days.map(d=>{
+  const key=stripTime(d).toDateString();
+  const done=['pu','si','sq','pl'].every(k=>checks[key+'-'+k]);
+  const isT=key===todayKey();
+  return `<div class="dot ${done?'done':''} ${isT?'today':''}">${dl[d.getDay()]}</div>`;
+ }).join('');
+}
+
+function toggle(key){
+ const c=store.get('checks',{}); c[key]=!c[key]; store.set('checks',c);
+ render();
+}
+function nav(v){
+ document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+ document.querySelectorAll('.nav-btn').forEach(x=>x.classList.remove('active'));
+ document.getElementById('v-'+v).classList.add('active');
+ document.querySelector(`.nav-btn[data-v="${v}"]`).classList.add('active');
+ window.scrollTo(0,0);
+}
+function saveStart(){
+ const v=document.getElementById('startdate').value;
+ if(v){store.set('start',v);render();nav('today')}
+}
+function resetAll(){
+ if(confirm('Clear all progress and start date?')){localStorage.clear();render();nav('today')}
+}
+function enableNotif(){
+ if(!('Notification' in window)){alert('This device/browser does not support notifications. Use your phone Reminders app instead (see below).');return}
+ Notification.requestPermission().then(p=>{
+  const btn=document.getElementById('notif-btn');
+  if(p==='granted'){
+   store.set('notif',true);
+   btn.textContent='✓ In-app reminder on';
+   new Notification('Daily Plan',{body:'Reminders are on. Open the app each morning for today\'s mission.'});
+   scheduleNotif();
+  }else{btn.textContent='Permission denied — use Reminders app'}
+ });
+}
+function scheduleNotif(){
+ if(!store.get('notif',false)||Notification.permission!=='granted')return;
+ const now=new Date(), target=new Date();
+ target.setHours(7,0,0,0);
+ if(target<=now)target.setDate(target.getDate()+1);
+ setTimeout(()=>{
+  const wi=curWeekIdx(),w=PLAN[wi];
+  new Notification('Today\'s mission · Week '+(wi+1),{body:`Push ${w.pu[0]}×${w.pu[1]} · Sit ${w.si[0]}×${w.si[1]} · Squat ${w.sq[0]}×${w.sq[1]} · Plank ${w.pl}s`});
+  scheduleNotif();
+ },target-now);
+}
+
+render();
+if(store.get('notif',false)&&'Notification'in window&&Notification.permission==='granted'){
+ document.getElementById('notif-btn').textContent='✓ In-app reminder on';
+ scheduleNotif();
+}
+</script>
+</body>
+</html>
